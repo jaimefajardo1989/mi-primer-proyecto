@@ -12,3 +12,4 @@ Este es mi proyecto de práctica para aprender a usar Git y GitHub.
 
 Aquí puedo escribir lo que quiera. Cada vez que cambie este archivo,
 puedo guardar una "foto" del proyecto con Git.
+Funciona ahora en claude? 
