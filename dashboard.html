@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operaciones por país — Aprobaciones, cartera y desembolsos</title>
+<style>
+  :root {
+    color-scheme: light;
+    --plane:      #f9f9f7;
+    --surface:    #fcfcfb;
+    --ink:        #0b0b0b;
+    --ink-2:      #52514e;
+    --ink-muted:  #898781;
+    --grid:       #e1e0d9;
+    --axis:       #c3c2b7;
+    --hairline:   rgba(11,11,11,0.10);
+    --wash:       rgba(11,11,11,0.04);
+    --s1:         #2a78d6;
+    --s2:         #eb6834;
+    --s3:         #1baf7a;
+    --focus:      #2a78d6;
+
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --plane:     #0d0d0d;
+      --surface:   #1a1a19;
+      --ink:       #ffffff;
+      --ink-2:     #c3c2b7;
+      --ink-muted: #898781;
+      --grid:      #2c2c2a;
+      --axis:      #383835;
+      --hairline:  rgba(255,255,255,0.10);
+      --wash:      rgba(255,255,255,0.05);
+      --s1:        #3987e5;
+      --s2:        #d95926;
+      --s3:        #199e70;
+      --focus:     #3987e5;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plane:     #0d0d0d;
+    --surface:   #1a1a19;
+    --ink:       #ffffff;
+    --ink-2:     #c3c2b7;
+    --ink-muted: #898781;
+    --grid:      #2c2c2a;
+    --axis:      #383835;
+    --hairline:  rgba(255,255,255,0.10);
+    --wash:      rgba(255,255,255,0.05);
+    --s1:        #3987e5;
+    --s2:        #d95926;
+    --s3:        #199e70;
+    --focus:     #3987e5;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--plane);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .envoltura {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ---------- Encabezado ---------- */
+  .encabezado { display: flex; flex-direction: column; gap: 6px; }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(24px, 3.4vw, 34px);
+    font-weight: 620;
+    letter-spacing: -0.021em;
+    text-wrap: balance;
+  }
+  .subtitulo {
+    margin: 0;
+    color: var(--ink-2);
+    max-width: 62ch;
+    font-size: 14.5px;
+  }
+
+  /* ---------- Fila de filtros ---------- */
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 22px 32px;
+    padding: 16px 18px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+  }
+  .grupo-filtro { display: flex; flex-direction: column; gap: 8px; }
+  .etiqueta-filtro {
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+
+  .segmentado { display: flex; gap: 2px; }
+  .segmentado button {
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: transparent;
+    border: 1px solid var(--hairline);
+    padding: 7px 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .segmentado button:first-child { border-radius: 7px 0 0 7px; }
+  .segmentado button:last-child  { border-radius: 0 7px 7px 0; }
+  .segmentado button:hover { background: var(--wash); }
+  .segmentado button[aria-pressed="true"] {
+    color: var(--ink);
+    background: var(--wash);
+    border-color: var(--axis);
+    font-weight: 600;
+  }
+  .punto {
+    width: 9px; height: 9px; border-radius: 50%;
+    display: inline-block; flex: none;
+  }
+
+  .control-anio { display: flex; align-items: center; gap: 14px; }
+  input[type="range"] { width: 210px; accent-color: var(--focus); }
+  .valor-anio {
+    font-family: var(--mono);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    min-width: 4ch;
+  }
+
+  .boton-texto {
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--ink-2);
+    background: transparent;
+    border: 1px solid var(--hairline);
+    border-radius: 7px;
+    padding: 7px 13px;
+    cursor: pointer;
+  }
+  .boton-texto:hover { background: var(--wash); color: var(--ink); }
+
+  :where(button, input, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Cuerpo principal ---------- */
+  .principal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 268px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .tarjeta {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+  }
+  .tarjeta-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 14px 18px 10px;
+  }
+  .tarjeta-titulo { font-size: 14px; font-weight: 600; letter-spacing: -0.008em; }
+  .tarjeta-nota { font-size: 12px; color: var(--ink-muted); }
+
+  /* ---------- Escena 3D ---------- */
+  .escena { position: relative; padding: 0 6px 6px; }
+  canvas#terreno {
+    display: block;
+    width: 100%;
+    height: 460px;
+    touch-action: none;
+    cursor: grab;
+    border-radius: 8px;
+  }
+  canvas#terreno:active { cursor: grabbing; }
+
+  .pista {
+    position: absolute;
+    left: 18px; bottom: 14px;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    pointer-events: none;
+    display: flex;
+    gap: 16px;
+  }
+
+  #tooltip {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -100%);
+    background: var(--surface);
+    border: 1px solid var(--axis);
+    border-radius: 8px;
+    padding: 9px 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.16);
+    white-space: nowrap;
+    transition: opacity 90ms ease;
+    z-index: 5;
+  }
+  #tooltip .tt-pais { font-size: 13px; font-weight: 600; }
+  #tooltip .tt-anio { font-size: 11.5px; color: var(--ink-muted); font-family: var(--mono); }
+  #tooltip .tt-valor {
+    font-size: 17px; font-weight: 600; margin-top: 4px;
+    letter-spacing: -0.015em;
+  }
+  #tooltip .tt-metrica {
+    font-size: 11px; color: var(--ink-2);
+    display: flex; align-items: center; gap: 6px; margin-top: 2px;
+  }
+
+  /* ---------- Panel lateral ---------- */
+  .lateral { display: flex; flex-direction: column; gap: 20px; }
+
+  .resumen { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 3px; }
+  .resumen-etiqueta {
+    font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-muted); font-weight: 600;
+  }
+  .resumen-cifra {
+    font-size: 30px; font-weight: 620; letter-spacing: -0.028em; line-height: 1.15;
+  }
+  .resumen-pie { font-size: 12.5px; color: var(--ink-2); }
+
+  .lista-paises { padding: 6px 8px 10px; max-height: 344px; overflow-y: auto; }
+  .fila-pais {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13.5px;
+    border: 1px solid transparent;
+  }
+  .fila-pais:hover { background: var(--wash); }
+  .fila-pais[data-sel="true"] { border-color: var(--axis); background: var(--wash); }
+  .fila-pais input { accent-color: var(--focus); margin: 0; flex: none; }
+  .fila-pais .iso {
+    font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted);
+    letter-spacing: 0.03em; flex: none; width: 3.4ch;
+  }
+  .fila-pais .nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .fila-pais .cifra {
+    font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums;
+    color: var(--ink-2); flex: none;
+  }
+  .fila-pais[data-tope="true"] { opacity: 0.42; cursor: not-allowed; }
+
+  /* ---------- Comparación ---------- */
+  .comparacion { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; }
+  .panel-comp { padding-bottom: 14px; }
+  .barras { display: flex; flex-direction: column; gap: 12px; padding: 4px 18px 0; }
+  .barra-fila { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+  .barra-nombre { font-size: 13px; font-weight: 500; }
+  .barra-valor {
+    font-family: var(--mono); font-size: 13px; font-weight: 600;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  }
+  .barra-pista {
+    grid-column: 1 / -1;
+    height: 9px; border-radius: 0 4px 4px 0;
+    background: var(--wash);
+    position: relative; overflow: hidden;
+  }
+  .barra-relleno {
+    height: 100%; border-radius: 0 4px 4px 0;
+    transition: width 320ms cubic-bezier(.22,.61,.36,1);
+  }
+  .barra-delta {
+    grid-column: 1 / -1;
+    font-size: 11.5px; color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .vacio { padding: 10px 18px 4px; font-size: 13px; color: var(--ink-muted); max-width: 34ch; }
+
+  /* ---------- Tabla ---------- */
+  .envoltura-tabla { overflow-x: auto; padding: 0 18px 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  caption { text-align: left; padding: 0 0 10px; color: var(--ink-2); font-size: 12.5px; }
+  th, td { padding: 8px 12px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th {
+    font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-muted); font-weight: 600;
+    border-bottom: 1px solid var(--axis);
+  }
+  tbody td { border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; font-family: var(--mono); }
+  tbody td:first-child { font-family: var(--sans); font-variant-numeric: normal; }
+  tbody tr[data-sel="true"] td { background: var(--wash); font-weight: 600; }
+  tfoot td { padding-top: 10px; font-weight: 600; font-variant-numeric: tabular-nums; font-family: var(--mono); }
+  tfoot td:first-child { font-family: var(--sans); }
+  [hidden] { display: none !important; }
+
+  .pie {
+    font-size: 12px; color: var(--ink-muted); max-width: 76ch;
+    border-top: 1px solid var(--hairline); padding-top: 14px;
+  }
+
+  @media (max-width: 1040px) {
+    .principal { grid-template-columns: minmax(0,1fr); }
+    .comparacion { grid-template-columns: minmax(0,1fr); }
+    .lista-paises { max-height: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="envoltura">
+
+  <header class="encabezado">
+    <span class="eyebrow">Cartera soberana · América Latina y el Caribe</span>
+    <h1>Aprobaciones, cartera y desembolsos por país</h1>
+    <p class="subtitulo">
+      El terreno muestra la forma del portafolio en el tiempo: gira, acerca y toca cualquier barra.
+      Para leer cifras exactas, elige hasta cuatro países y compáralos abajo.
+    </p>
+  </header>
+
+  <!-- Los filtros gobiernan todo lo que aparece debajo -->
+  <div class="filtros">
+    <div class="grupo-filtro">
+      <span class="etiqueta-filtro" id="lbl-metrica">Métrica del terreno</span>
+      <div class="segmentado" role="group" aria-labelledby="lbl-metrica" id="selector-metrica"></div>
+    </div>
+
+    <div class="grupo-filtro">
+      <span class="etiqueta-filtro" id="lbl-anio">Año de comparación</span>
+      <div class="control-anio">
+        <input type="range" id="rango-anio" aria-labelledby="lbl-anio" step="1">
+        <span class="valor-anio" id="valor-anio" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="grupo-filtro">
+      <span class="etiqueta-filtro">Vista</span>
+      <div style="display:flex; gap:8px;">
+        <button class="boton-texto" id="btn-tabla" aria-expanded="false">Ver tabla de datos</button>
+        <button class="boton-texto" id="btn-reset">Reencuadrar terreno</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="principal">
+    <section class="tarjeta">
+      <div class="tarjeta-cabecera">
+        <span class="tarjeta-titulo" id="titulo-escena">Terreno de operaciones</span>
+        <span class="tarjeta-nota">Altura = monto · US$ millones</span>
+      </div>
+      <div class="escena">
+        <canvas id="terreno" aria-label="Gráfico tridimensional de montos por país y año. La tabla de datos contiene las mismas cifras." role="img" tabindex="0"></canvas>
+        <div class="pista">
+          <span>Arrastra para girar</span>
+          <span>Rueda para acercar</span>
+          <span>Clic en una barra para comparar</span>
+        </div>
+        <div id="tooltip" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <aside class="lateral">
+      <div class="tarjeta resumen">
+        <span class="resumen-etiqueta" id="resumen-etiqueta">Total región</span>
+        <span class="resumen-cifra" id="resumen-cifra">—</span>
+        <span class="resumen-pie" id="resumen-pie">—</span>
+      </div>
+
+      <div class="tarjeta">
+        <div class="tarjeta-cabecera">
+          <span class="tarjeta-titulo">Países</span>
+          <span class="tarjeta-nota" id="contador-sel">0 de 4</span>
+        </div>
+        <div class="lista-paises" id="lista-paises"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="comparacion" id="comparacion"></section>
+
+  <section class="tarjeta" id="bloque-tabla" hidden>
+    <div class="tarjeta-cabecera">
+      <span class="tarjeta-titulo">Tabla de datos</span>
+      <span class="tarjeta-nota" id="nota-tabla"></span>
+    </div>
+    <div class="envoltura-tabla">
+      <table id="tabla">
+        <caption id="caption-tabla"></caption>
+        <thead></thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <p class="pie">
+    Datos ficticios generados para demostración: no corresponden a ninguna institución real.
+    La serie es internamente coherente — la cartera de cada año equivale a la del año anterior
+    más las aprobaciones menos los desembolsos, de modo que representa el saldo pendiente por desembolsar
+    (con diferencias de hasta un millón por redondeo).
+  </p>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =========================================================
+     1. Datos ficticios
+     ========================================================= */
+
+  const PAISES = [
+    { iso: "ARG", nombre: "Argentina",       escala: 1.00 },
+    { iso: "BOL", nombre: "Bolivia",         escala: 0.34 },
+    { iso: "BRA", nombre: "Brasil",          escala: 1.55 },
+    { iso: "CHL", nombre: "Chile",           escala: 0.62 },
+    { iso: "COL", nombre: "Colombia",        escala: 1.10 },
+    { iso: "CRI", nombre: "Costa Rica",      escala: 0.30 },
+    { iso: "DOM", nombre: "Rep. Dominicana", escala: 0.44 },
+    { iso: "ECU", nombre: "Ecuador",         escala: 0.58 },
+    { iso: "MEX", nombre: "México",          escala: 1.40 },
+    { iso: "PAN", nombre: "Panamá",          escala: 0.38 },
+    { iso: "PER", nombre: "Perú",            escala: 0.72 },
+    { iso: "URY", nombre: "Uruguay",         escala: 0.26 }
+  ];
+
+  const ANIOS = [2019, 2020, 2021, 2022, 2023, 2024, 2025];
+
+  // Ciclo de aprobaciones: 2020 concentra la respuesta de emergencia.
+  const CICLO = { 2019: 0.92, 2020: 1.38, 2021: 1.15, 2022: 0.98, 2023: 1.05, 2024: 1.12, 2025: 1.08 };
+
+  const METRICAS = [
+    { clave: "aprobaciones", nombre: "Aprobaciones", color: "--s1",
+      glosa: "Monto aprobado por el directorio en el año" },
+    { clave: "cartera",      nombre: "Cartera",      color: "--s2",
+      glosa: "Saldo pendiente por desembolsar al cierre del año" },
+    { clave: "desembolsos",  nombre: "Desembolsos",  color: "--s3",
+      glosa: "Monto efectivamente transferido en el año" }
+  ];
+
+  // Generador con semilla fija: los datos son siempre los mismos.
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const DATOS = (() => {
+    const azar = mulberry32(20260807);
+    const tabla = {};
+    for (const p of PAISES) {
+      const base = 900 * p.escala;
+      let cartera = base * 2.2;                    // saldo heredado de 2018
+      tabla[p.iso] = {};
+      for (const anio of ANIOS) {
+        const aprobaciones = base * CICLO[anio] * (0.78 + azar() * 0.46);
+        // Se desembolsa parte de lo nuevo y parte del saldo acumulado.
+        let desembolsos = aprobaciones * 0.30 + cartera * (0.30 + azar() * 0.14);
+        desembolsos = Math.min(desembolsos, cartera + aprobaciones * 0.9);
+        cartera = Math.max(0, cartera + aprobaciones - desembolsos);
+        tabla[p.iso][anio] = {
+          aprobaciones: Math.round(aprobaciones),
+          desembolsos:  Math.round(desembolsos),
+          cartera:      Math.round(cartera)
+        };
+      }
+    }
+    return tabla;
+  })();
+
+  const valor = (iso, anio, metrica) => DATOS[iso][anio][metrica];
+
+  /* =========================================================
+     2. Estado y formato
+     ========================================================= */
+
+  const TOPE_SELECCION = 4;
+  const estado = {
+    metrica: "aprobaciones",
+    anio: 2025,
+    seleccion: ["BRA", "MEX", "COL"],
+    yaw: -0.62,
+    pitch: 0.44,
+    zoom: 1,
+    crecimiento: 0        // 0 → 1 en la animación de entrada
+  };
+
+  // useGrouping fijo: en es-ES los números de cuatro cifras no se agrupan por
+  // defecto, y en una tabla financiera conviene que todos se lean igual.
+  const nf = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0, useGrouping: "always" });
+  const nf1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const dinero = (v) => "US$ " + nf.format(Math.round(v)) + " M";
+  const paisPorIso = (iso) => PAISES.find((p) => p.iso === iso);
+  const metricaActual = () => METRICAS.find((m) => m.clave === estado.metrica);
+
+  function leerColor(nombreVar) {
+    return getComputedStyle(document.documentElement).getPropertyValue(nombreVar).trim();
+  }
+
+  // Aclara u oscurece un color hex por un factor multiplicativo.
+  function sombrear(hex, factor) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = Math.min(255, Math.round(((n >> 16) & 255) * factor));
+    const g = Math.min(255, Math.round(((n >> 8) & 255) * factor));
+    const b = Math.min(255, Math.round((n & 255) * factor));
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+
+  /* =========================================================
+     3. Motor 3D — proyección, caras y pintor
+     ========================================================= */
+
+  const lienzo = document.getElementById("terreno");
+  const ctx = lienzo.getContext("2d");
+  const tooltip = document.getElementById("tooltip");
+
+  const MUNDO = { anchoX: 1.55, profZ: 0.92, altoY: 1.22 };
+  const CAMARA = { focal: 2.75, dist: 5.4 };
+
+  let ancho = 0, alto = 0;
+  let barrasDibujadas = [];   // de lejos a cerca, para acertar el toque
+
+  function redimensionar() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const caja = lienzo.getBoundingClientRect();
+    ancho = caja.width;
+    alto = caja.height;
+    lienzo.width = Math.round(ancho * dpr);
+    lienzo.height = Math.round(alto * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dibujar();
+  }
+
+  // Proyección sin escalar: sirve para medir la escena antes de encuadrarla.
+  function crudo(x, y, z) {
+    const cy = Math.cos(estado.yaw), sy = Math.sin(estado.yaw);
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const cp = Math.cos(estado.pitch), sp = Math.sin(estado.pitch);
+    const y1 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+    const prof = CAMARA.dist - z2;                  // menor = más cerca
+    const f = CAMARA.focal / prof;
+    return { u: x1 * f, v: -y1 * f, prof: prof };
+  }
+
+  let vista = { escala: 1, offX: 0, offY: 0 };
+
+  function proyectar(x, y, z) {
+    const c = crudo(x, y, z);
+    return { x: vista.offX + c.u * vista.escala, y: vista.offY + c.v * vista.escala, prof: c.prof };
+  }
+
+  // Ajusta escala y centro para que la escena entera quepa en cualquier giro.
+  function encuadrar() {
+    const margen = 0.34;                            // sitio para los rótulos de los ejes
+    const xs = [-MUNDO.anchoX - margen, MUNDO.anchoX + margen];
+    const zs = [-MUNDO.profZ - margen, MUNDO.profZ + margen];
+    const ys = [0, MUNDO.altoY];
+    let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+    for (const x of xs) for (const y of ys) for (const z of zs) {
+      const c = crudo(x, y, z);
+      if (c.u < minU) minU = c.u;
+      if (c.u > maxU) maxU = c.u;
+      if (c.v < minV) minV = c.v;
+      if (c.v > maxV) maxV = c.v;
+    }
+    const padL = 16, padR = 16, padT = 12, padB = 30;   // padB deja aire a las pistas
+    const dispW = Math.max(40, ancho - padL - padR);
+    const dispH = Math.max(40, alto - padT - padB);
+    const base = Math.min(dispW / (maxU - minU), dispH / (maxV - minV));
+    vista.escala = base * estado.zoom;
+    vista.offX = padL + (dispW - (maxU - minU) * vista.escala) / 2 - minU * vista.escala;
+    vista.offY = padT + (dispH - (maxV - minV) * vista.escala) / 2 - minV * vista.escala;
+  }
+
+  const areaFirmada = (pts) => {
+    let s = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      s += a.x * b.y - b.x * a.y;
+    }
+    return s / 2;
+  };
+
+  function rellenar(pts, color) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function linea(a, b, color, grosor) {
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = grosor || 1;
+    ctx.stroke();
+  }
+
+  function dentroDelPoligono(px, py, pts) {
+    let dentro = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+      if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) dentro = !dentro;
+    }
+    return dentro;
+  }
+
+  // Escalones de referencia del eje vertical
+  function escalones(max) {
+    const crudo = max / 4;
+    const mag = Math.pow(10, Math.floor(Math.log10(crudo)));
+    const paso = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((p) => p >= crudo) || mag * 10;
+    const out = [];
+    for (let v = paso; v <= max * 1.001; v += paso) out.push(v);
+    return out;
+  }
+
+  function dibujar() {
+    if (!ancho || !alto) return;
+    encuadrar();
+    ctx.clearRect(0, 0, ancho, alto);
+    barrasDibujadas = [];
+
+    const col = {
+      superficie: leerColor("--surface"),
+      malla: leerColor("--grid"),
+      eje: leerColor("--axis"),
+      tinta2: leerColor("--ink-2"),
+      apagado: leerColor("--ink-muted"),
+      serie: leerColor(metricaActual().color)
+    };
+
+    ctx.fillStyle = col.superficie;
+    ctx.fillRect(0, 0, ancho, alto);
+
+    const maxVal = Math.max(
+      ...PAISES.flatMap((p) => ANIOS.map((a) => valor(p.iso, a, estado.metrica)))
+    );
+
+    const nX = PAISES.length, nZ = ANIOS.length;
+    const celdaX = (MUNDO.anchoX * 2) / nX;
+    const celdaZ = (MUNDO.profZ * 2) / nZ;
+    const anchoBarra = celdaX * 0.62;
+    const profBarra = celdaZ * 0.60;
+
+    const cx = (i) => -MUNDO.anchoX + celdaX * (i + 0.5);
+    const cz = (j) => -MUNDO.profZ + celdaZ * (j + 0.5);
+
+    // --- Suelo -------------------------------------------------
+    const esquinas = [
+      proyectar(-MUNDO.anchoX, 0, -MUNDO.profZ),
+      proyectar( MUNDO.anchoX, 0, -MUNDO.profZ),
+      proyectar( MUNDO.anchoX, 0,  MUNDO.profZ),
+      proyectar(-MUNDO.anchoX, 0,  MUNDO.profZ)
+    ];
+    rellenar(esquinas, leerColor("--wash"));
+
+    for (let i = 0; i <= nX; i++) {
+      const x = -MUNDO.anchoX + celdaX * i;
+      linea(proyectar(x, 0, -MUNDO.profZ), proyectar(x, 0, MUNDO.profZ), col.malla, 1);
+    }
+    for (let j = 0; j <= nZ; j++) {
+      const z = -MUNDO.profZ + celdaZ * j;
+      const destacado = ANIOS[j] === estado.anio || ANIOS[j - 1] === estado.anio;
+      linea(proyectar(-MUNDO.anchoX, 0, z), proyectar(MUNDO.anchoX, 0, z),
+            destacado ? col.eje : col.malla, destacado ? 1.5 : 1);
+    }
+
+    // --- Paredes de referencia (las dos más lejanas) -----------
+    const ticks = escalones(maxVal);
+    const paredX = proyectar(-MUNDO.anchoX, 0, 0).prof > proyectar(MUNDO.anchoX, 0, 0).prof
+      ? -MUNDO.anchoX : MUNDO.anchoX;
+    const paredZ = proyectar(0, 0, -MUNDO.profZ).prof > proyectar(0, 0, MUNDO.profZ).prof
+      ? -MUNDO.profZ : MUNDO.profZ;
+
+    for (const t of ticks) {
+      const y = (t / maxVal) * MUNDO.altoY;
+      linea(proyectar(-MUNDO.anchoX, y, paredZ), proyectar(MUNDO.anchoX, y, paredZ), col.malla, 1);
+      linea(proyectar(paredX, y, -MUNDO.profZ), proyectar(paredX, y, MUNDO.profZ), col.malla, 1);
+    }
+
+    // Eje vertical en la esquina más lejana
+    const ejeX = paredX, ejeZ = paredZ;
+    linea(proyectar(ejeX, 0, ejeZ), proyectar(ejeX, MUNDO.altoY, ejeZ), col.eje, 1);
+    ctx.font = "500 11px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillStyle = col.apagado;
+    ctx.textAlign = ejeX < 0 ? "right" : "left";
+    ctx.textBaseline = "middle";
+    for (const t of ticks) {
+      const p = proyectar(ejeX, (t / maxVal) * MUNDO.altoY, ejeZ);
+      ctx.fillText(nf.format(t), p.x + (ejeX < 0 ? -8 : 8), p.y);
+    }
+
+    // --- Barras ------------------------------------------------
+    const haySeleccion = estado.seleccion.length > 0;
+    const cajas = [];
+
+    for (let i = 0; i < nX; i++) {
+      for (let j = 0; j < nZ; j++) {
+        const p = PAISES[i], anio = ANIOS[j];
+        const v = valor(p.iso, anio, estado.metrica);
+        const h = (v / maxVal) * MUNDO.altoY * estado.crecimiento;
+        const x0 = cx(i) - anchoBarra / 2, x1 = cx(i) + anchoBarra / 2;
+        const z0 = cz(j) - profBarra / 2, z1 = cz(j) + profBarra / 2;
+        const centro = proyectar(cx(i), h / 2, cz(j));
+        cajas.push({ i, j, p, anio, v, h, x0, x1, z0, z1, prof: centro.prof });
+      }
+    }
+    cajas.sort((a, b) => b.prof - a.prof);            // pintor: de lejos a cerca
+
+    for (const c of cajas) {
+      const sel = estado.seleccion.includes(c.p.iso);
+      const atenuado = haySeleccion && !sel;
+      ctx.globalAlpha = atenuado ? 0.26 :1;
+
+      const v3 = (x, y, z) => proyectar(x, y, z);
+      const t0 = v3(c.x0, c.h, c.z0), t1 = v3(c.x1, c.h, c.z0),
+            t2 = v3(c.x1, c.h, c.z1), t3 = v3(c.x0, c.h, c.z1),
+            b0 = v3(c.x0, 0, c.z0),  b1 = v3(c.x1, 0, c.z0),
+            b2 = v3(c.x1, 0, c.z1),  b3 = v3(c.x0, 0, c.z1);
+
+      const caras = [
+        { pts: [t0, t1, t2, t3], brillo: 1.00 },   // techo
+        { pts: [t3, t2, b2, b3], brillo: 0.80 },   // frente (+z)
+        { pts: [t1, t0, b0, b1], brillo: 0.80 },   // fondo  (-z)
+        { pts: [t0, t3, b3, b0], brillo: 0.60 },   // izquierda (-x)
+        { pts: [t2, t1, b1, b2], brillo: 0.60 }    // derecha  (+x)
+      ];
+
+      const visibles = [];
+      for (const cara of caras) {
+        if (areaFirmada(cara.pts) > 0) {
+          rellenar(cara.pts, sombrear(col.serie, cara.brillo));
+          visibles.push(cara.pts);
+        }
+      }
+
+      // Filo superior: separa barras contiguas sin dibujarles un borde.
+      if (c.h > 0.004) {
+        ctx.globalAlpha = atenuado ? 0.26 :0.9;
+        ctx.beginPath();
+        ctx.moveTo(t0.x, t0.y);
+        [t1, t2, t3].forEach((p) => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.strokeStyle = col.superficie;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = 1;
+      barrasDibujadas.push({ caras: visibles, datos: c });
+    }
+
+    // --- Rótulos de los ejes -----------------------------------
+    ctx.font = "600 10.5px " + getComputedStyle(document.body).fontFamily;
+    ctx.textBaseline = "middle";
+    const zRotulo = paredZ < 0 ? MUNDO.profZ : -MUNDO.profZ;   // borde cercano
+    for (let i = 0; i < nX; i++) {
+      const p = proyectar(cx(i), 0, zRotulo + (zRotulo > 0 ? 0.16 : -0.16));
+      const sel = estado.seleccion.includes(PAISES[i].iso);
+      ctx.fillStyle = sel ? leerColor("--ink") : col.apagado;
+      ctx.font = (sel ? "700 " : "500 ") + "10.5px " + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = "center";
+      ctx.fillText(PAISES[i].iso, p.x, p.y);
+    }
+
+    const xRotulo = paredX < 0 ? MUNDO.anchoX : -MUNDO.anchoX;
+    ctx.font = "500 10.5px " + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = xRotulo > 0 ? "left" : "right";
+    for (let j = 0; j < nZ; j++) {
+      const p = proyectar(xRotulo + (xRotulo > 0 ? 0.14 : -0.14), 0, cz(j));
+      const esAnio = ANIOS[j] === estado.anio;
+      ctx.fillStyle = esAnio ? leerColor("--ink") : col.apagado;
+      ctx.font = (esAnio ? "700 " : "500 ") + "10.5px " + getComputedStyle(document.body).fontFamily;
+      ctx.fillText(String(ANIOS[j]), p.x, p.y);
+    }
+  }
+
+  /* =========================================================
+     4. Interacción con la escena
+     ========================================================= */
+
+  let arrastrando = false, movido = false, ultimo = null;
+
+  lienzo.addEventListener("pointerdown", (e) => {
+    arrastrando = true; movido = false;
+    ultimo = { x: e.clientX, y: e.clientY };
+    lienzo.setPointerCapture(e.pointerId);
+    ocultarTooltip();
+  });
+
+  lienzo.addEventListener("pointermove", (e) => {
+    if (arrastrando) {
+      const dx = e.clientX - ultimo.x, dy = e.clientY - ultimo.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) movido = true;
+      estado.yaw += dx * 0.008;
+      estado.pitch = Math.max(0.12, Math.min(1.25, estado.pitch + dy * 0.006));
+      ultimo = { x: e.clientX, y: e.clientY };
+      dibujar();
+    } else {
+      const golpe = barraEn(e);
+      golpe ? mostrarTooltip(golpe, e) : ocultarTooltip();
+    }
+  });
+
+  const soltar = (e) => {
+    if (arrastrando && !movido) {
+      const golpe = barraEn(e);
+      if (golpe) alternarPais(golpe.datos.p.iso);
+    }
+    arrastrando = false;
+  };
+  lienzo.addEventListener("pointerup", soltar);
+  lienzo.addEventListener("pointercancel", () => { arrastrando = false; });
+  lienzo.addEventListener("pointerleave", ocultarTooltip);
+
+  lienzo.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    estado.zoom = Math.max(0.55, Math.min(2.4, estado.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    dibujar();
+  }, { passive: false });
+
+  lienzo.addEventListener("keydown", (e) => {
+    const paso = 0.09;
+    if (e.key === "ArrowLeft")       estado.yaw -= paso;
+    else if (e.key === "ArrowRight") estado.yaw += paso;
+    else if (e.key === "ArrowUp")    estado.pitch = Math.min(1.25, estado.pitch + paso);
+    else if (e.key === "ArrowDown")  estado.pitch = Math.max(0.12, estado.pitch - paso);
+    else return;
+    e.preventDefault();
+    dibujar();
+  });
+
+  function barraEn(e) {
+    const caja = lienzo.getBoundingClientRect();
+    const px = e.clientX - caja.left, py = e.clientY - caja.top;
+    for (let i = barrasDibujadas.length - 1; i >= 0; i--) {   // de cerca a lejos
+      const b = barrasDibujadas[i];
+      if (b.caras.some((cara) => dentroDelPoligono(px, py, cara))) return b;
+    }
+    return null;
+  }
+
+  function mostrarTooltip(golpe, e) {
+    const caja = lienzo.getBoundingClientRect();
+    const d = golpe.datos, m = metricaActual();
+    tooltip.innerHTML =
+      '<div class="tt-pais">' + d.p.nombre + ' <span class="tt-anio">' + d.anio + '</span></div>' +
+      '<div class="tt-valor">' + dinero(d.v) + '</div>' +
+      '<div class="tt-metrica"><span class="punto" style="background:var(' + m.color + ')"></span>' + m.nombre + '</div>';
+    tooltip.style.left = (e.clientX - caja.left) + "px";
+    tooltip.style.top = (e.clientY - caja.top - 14) + "px";
+    tooltip.style.opacity = "1";
+  }
+  function ocultarTooltip() { tooltip.style.opacity = "0"; }
+
+  /* =========================================================
+     5. Controles
+     ========================================================= */
+
+  const selectorMetrica = document.getElementById("selector-metrica");
+  METRICAS.forEach((m) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.metrica = m.clave;
+    b.innerHTML = '<span class="punto" style="background:var(' + m.color + ')"></span>' + m.nombre;
+    b.addEventListener("click", () => { estado.metrica = m.clave; refrescarTodo(); });
+    selectorMetrica.appendChild(b);
+  });
+
+  const rango = document.getElementById("rango-anio");
+  rango.min = 0; rango.max = ANIOS.length - 1; rango.value = ANIOS.indexOf(estado.anio);
+  rango.addEventListener("input", () => {
+    estado.anio = ANIOS[Number(rango.value)];
+    refrescarTodo();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    estado.yaw = -0.62; estado.pitch = 0.44; estado.zoom = 1;
+    dibujar();
+  });
+
+  const btnTabla = document.getElementById("btn-tabla");
+  const bloqueTabla = document.getElementById("bloque-tabla");
+  btnTabla.addEventListener("click", () => {
+    const abierta = bloqueTabla.hidden;
+    bloqueTabla.hidden = !abierta;
+    btnTabla.setAttribute("aria-expanded", String(abierta));
+    btnTabla.textContent = abierta ? "Ocultar tabla de datos" : "Ver tabla de datos";
+  });
+
+  function alternarPais(iso) {
+    const i = estado.seleccion.indexOf(iso);
+    if (i >= 0) estado.seleccion.splice(i, 1);
+    else if (estado.seleccion.length < TOPE_SELECCION) estado.seleccion.push(iso);
+    else return;
+    refrescarTodo();
+  }
+
+  /* =========================================================
+     6. Paneles en HTML
+     ========================================================= */
+
+  const listaPaises = document.getElementById("lista-paises");
+
+  function pintarListaPaises() {
+    const m = estado.metrica;
+    const orden = [...PAISES].sort((a, b) => valor(b.iso, estado.anio, m) - valor(a.iso, estado.anio, m));
+    listaPaises.innerHTML = "";
+    for (const p of orden) {
+      const sel = estado.seleccion.includes(p.iso);
+      const tope = !sel && estado.seleccion.length >= TOPE_SELECCION;
+      const fila = document.createElement("label");
+      fila.className = "fila-pais";
+      fila.dataset.sel = String(sel);
+      fila.dataset.tope = String(tope);
+      fila.innerHTML =
+        '<input type="checkbox" ' + (sel ? "checked" : "") + (tope ? " disabled" : "") + '>' +
+        '<span class="iso">' + p.iso + '</span>' +
+        '<span class="nombre">' + p.nombre + '</span>' +
+        '<span class="cifra">' + nf.format(valor(p.iso, estado.anio, m)) + '</span>';
+      fila.querySelector("input").addEventListener("change", () => alternarPais(p.iso));
+      listaPaises.appendChild(fila);
+    }
+    document.getElementById("contador-sel").textContent =
+      estado.seleccion.length + " de " + TOPE_SELECCION;
+  }
+
+  function pintarResumen() {
+    const m = metricaActual();
+    const total = PAISES.reduce((s, p) => s + valor(p.iso, estado.anio, estado.metrica), 0);
+    const lider = [...PAISES].sort(
+      (a, b) => valor(b.iso, estado.anio, estado.metrica) - valor(a.iso, estado.anio, estado.metrica)
+    )[0];
+    const cuota = (valor(lider.iso, estado.anio, estado.metrica) / total) * 100;
+
+    document.getElementById("resumen-etiqueta").textContent = m.nombre + " · región · " + estado.anio;
+    document.getElementById("resumen-cifra").textContent = dinero(total);
+    document.getElementById("resumen-pie").textContent =
+      lider.nombre + " concentra el " + nf1.format(cuota) + " % del total";
+  }
+
+  const comparacion = document.getElementById("comparacion");
+
+  function pintarComparacion() {
+    comparacion.innerHTML = "";
+    for (const m of METRICAS) {
+      const panel = document.createElement("section");
+      panel.className = "tarjeta panel-comp";
+      const cab = document.createElement("div");
+      cab.className = "tarjeta-cabecera";
+      cab.innerHTML =
+        '<span class="tarjeta-titulo"><span class="punto" style="background:var(' + m.color +
+        ');margin-right:7px"></span>' + m.nombre + '</span>' +
+        '<span class="tarjeta-nota">' + estado.anio + '</span>';
+      panel.appendChild(cab);
+
+      if (estado.seleccion.length === 0) {
+        const vacio = document.createElement("p");
+        vacio.className = "vacio";
+        vacio.textContent = "Elige países en la lista o toca una barra del terreno para compararlos aquí.";
+        panel.appendChild(vacio);
+      } else {
+        const escalaMax = Math.max(
+          ...estado.seleccion.map((iso) => valor(iso, estado.anio, m.clave))
+        );
+        const cont = document.createElement("div");
+        cont.className = "barras";
+        const ordenados = [...estado.seleccion].sort(
+          (a, b) => valor(b, estado.anio, m.clave) - valor(a, estado.anio, m.clave)
+        );
+        for (const iso of ordenados) {
+          const p = paisPorIso(iso);
+          const v = valor(iso, estado.anio, m.clave);
+          const idx = ANIOS.indexOf(estado.anio);
+          const previo = idx > 0 ? valor(iso, ANIOS[idx - 1], m.clave) : null;
+          const varPct = previo ? ((v - previo) / previo) * 100 : null;
+
+          const fila = document.createElement("div");
+          fila.className = "barra-fila";
+          fila.innerHTML =
+            '<span class="barra-nombre">' + p.nombre + '</span>' +
+            '<span class="barra-valor">' + dinero(v) + '</span>' +
+            '<span class="barra-pista"><span class="barra-relleno" style="width:' +
+              ((v / escalaMax) * 100).toFixed(1) + '%;background:var(' + m.color + ')"></span></span>' +
+            '<span class="barra-delta">' +
+              (varPct === null
+                ? "Primer año de la serie"
+                : (varPct >= 0 ? "▲" : "▼") + " " + nf1.format(Math.abs(varPct)) +
+                  " % frente a " + ANIOS[idx - 1]) +
+            '</span>';
+          cont.appendChild(fila);
+        }
+        panel.appendChild(cont);
+      }
+      comparacion.appendChild(panel);
+    }
+  }
+
+  function pintarTabla() {
+    const tabla = document.getElementById("tabla");
+    const orden = [...PAISES].sort(
+      (a, b) => valor(b.iso, estado.anio, estado.metrica) - valor(a.iso, estado.anio, estado.metrica)
+    );
+    document.getElementById("caption-tabla").textContent =
+      "Montos en millones de dólares, cierre de " + estado.anio +
+      ", ordenados por " + metricaActual().nombre.toLowerCase() + ".";
+    document.getElementById("nota-tabla").textContent = "Mismas cifras del gráfico";
+
+    tabla.tHead.innerHTML =
+      "<tr><th>País</th><th>Aprobaciones</th><th>Cartera</th><th>Desembolsos</th></tr>";
+    tabla.tBodies[0].innerHTML = orden.map((p) => {
+      const d = DATOS[p.iso][estado.anio];
+      return '<tr data-sel="' + estado.seleccion.includes(p.iso) + '">' +
+        "<td>" + p.nombre + "</td>" +
+        "<td>" + nf.format(d.aprobaciones) + "</td>" +
+        "<td>" + nf.format(d.cartera) + "</td>" +
+        "<td>" + nf.format(d.desembolsos) + "</td></tr>";
+    }).join("");
+
+    const suma = (k) => PAISES.reduce((s, p) => s + DATOS[p.iso][estado.anio][k], 0);
+    tabla.tFoot.innerHTML =
+      "<tr><td>Total región</td><td>" + nf.format(suma("aprobaciones")) +
+      "</td><td>" + nf.format(suma("cartera")) +
+      "</td><td>" + nf.format(suma("desembolsos")) + "</td></tr>";
+  }
+
+  function refrescarTodo() {
+    document.getElementById("valor-anio").textContent = estado.anio;
+    selectorMetrica.querySelectorAll("button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.metrica === estado.metrica));
+    });
+    document.getElementById("titulo-escena").textContent =
+      metricaActual().nombre + " — " + metricaActual().glosa.toLowerCase();
+    pintarResumen();
+    pintarListaPaises();
+    pintarComparacion();
+    pintarTabla();
+    dibujar();
+  }
+
+  /* =========================================================
+     7. Arranque
+     ========================================================= */
+
+  new ResizeObserver(redimensionar).observe(lienzo);
+
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", dibujar);
+  new MutationObserver(dibujar).observe(document.documentElement, {
+    attributes: true, attributeFilter: ["data-theme"]
+  });
+
+  refrescarTodo();
+
+  // Las barras crecen una sola vez al abrir, salvo que se pida menos movimiento.
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    estado.crecimiento = 1;
+    dibujar();
+  } else {
+    const inicio = performance.now();
+    const paso = (t) => {
+      const k = Math.min(1, (t - inicio) / 900);
+      estado.crecimiento = 1 - Math.pow(1 - k, 3);
+      dibujar();
+      if (k < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  }
+})();
+</script>
+</body>
+</html>
